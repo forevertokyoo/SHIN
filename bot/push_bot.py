@@ -11,7 +11,6 @@ FORCE_SLOT = os.environ.get("FORCE_SLOT", "").strip().lower()
 
 SB_HEADERS = {
     "apikey": SUPABASE_SERVICE_ROLE_KEY,
-    "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
     "Content-Type": "application/json",
 }
 
