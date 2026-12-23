@@ -108,7 +108,6 @@
       background: transparent;
     }
 
-    /* Static Ambient Backdrop (Zero animation = Locked 60fps) */
     .ambient-bg {
       position: fixed;
       inset: 0;
@@ -420,7 +419,7 @@
     .mini-btn:active { transform: scale(0.9); color: var(--text); }
     .mini-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    /* ================= FOCUS DIAL (240px PRECISION) ================= */
+    /* ================= FOCUS DIAL ================= */
     .dial-wrap {
       position: relative;
       width: 244px;
@@ -452,7 +451,6 @@
       line-height: 1;
     }
 
-    /* Segmented Controls */
     .seg {
       position: relative;
       display: grid;
@@ -479,7 +477,6 @@
       color: var(--cta-text);
     }
 
-    /* Range Slider */
     input[type="range"] {
       -webkit-appearance: none;
       width: 100%;
@@ -499,7 +496,6 @@
       cursor: pointer;
     }
 
-    /* Swipe-to-Start */
     .swipe-track {
       position: relative;
       height: 56px;
@@ -729,7 +725,6 @@
 
   <script>
     /* ================= CONFIG ================= */
-    // Вставь сюда URL своей Supabase Edge Function после деплоя (или укажи в Настройках внутри приложения):
     const DEFAULT_SYNC_URL = 'https://yabqvrzwtxlcbxgwiqzv.supabase.co/functions/v1/sync';
 
     /* ================= TELEGRAM SDK ================= */
@@ -786,14 +781,14 @@
 
     /* ================= STATE & CLOUD SYNC ================= */
     const STORAGE_KEY = 'shin_os_v2';
-    const DEVICE_TZ_OFFSET = -new Date().getTimezoneOffset(); // minutes east of UTC (e.g. +360 for UTC+6)
+    const DEVICE_TZ_OFFSET = -new Date().getTimezoneOffset();
 
     function defaultState() {
       return {
-        updatedAt: Date.now(),
+        updatedAt: 0,
         tzOffsetMin: DEVICE_TZ_OFFSET,
         settings: {
-          theme: 'auto', // auto | dark | light
+          theme: 'auto',
           syncUrl: DEFAULT_SYNC_URL
         },
         goal: {
@@ -807,7 +802,7 @@
           { id: uid(), title: 'Выбрать 3 главные задачи на день', date: localDateStr(), focus: true, done: false },
           { id: uid(), title: 'Провести 1 сессию фокуса 25 мин', date: localDateStr(), focus: true, done: false }
         ],
-        notes: [], // { id, date, time, text }
+        notes: [],
         transactions: [
           { id: uid(), type: 'income', amount: 12000, note: 'Оплата проекта', date: localDateStr() },
           { id: uid(), type: 'expense', amount: 450, note: 'Кофе и перекус', date: localDateStr() }
@@ -819,24 +814,27 @@
           running: false,
           endTimestamp: null,
           taskId: '',
-          sessions: [] // { id, date, minutes }
+          sessions: []
         }
       };
     }
 
     let state = loadLocalState();
     let activeTab = 'today';
-    let finPeriod = 'month'; // week | month
+    let finPeriod = 'month';
     let syncTimer = null;
+    let isPulling = false;
 
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        const merged = { ...defaultState(), ...parsed };
-        merged.settings = { ...defaultState().settings, ...(parsed.settings || {}) };
-        merged.pomodoro = { ...defaultState().pomodoro, ...(parsed.pomodoro || {}) };
+        const def = defaultState();
+        const merged = { ...def, ...parsed };
+        merged.updatedAt = Number(parsed?.updatedAt || 0);
+        merged.settings = { ...def.settings, ...(parsed.settings || {}) };
+        merged.pomodoro = { ...def.pomodoro, ...(parsed.pomodoro || {}) };
         merged.tzOffsetMin = DEVICE_TZ_OFFSET;
         return merged;
       } catch {
@@ -890,7 +888,8 @@
 
     async function pullFromCloud() {
       const url = getSyncUrl();
-      if (!url || !tg?.initData) return;
+      if (!url || !tg?.initData || isPulling) return;
+      isPulling = true;
       setSyncDot('busy');
       try {
         const res = await fetch(url, {
@@ -899,18 +898,39 @@
         });
         if (!res.ok) { setSyncDot(''); return; }
         const data = await res.json();
-        if (data?.state && (data.updatedAt || 0) > (state.updatedAt || 0)) {
-          state = { ...defaultState(), ...data.state };
+        const remoteTs = Number(data?.updatedAt || 0);
+        const localTs = Number(state.updatedAt || 0);
+
+        if (data?.state && remoteTs > localTs) {
+          const def = defaultState();
+          const keepSyncUrl = state.settings?.syncUrl || DEFAULT_SYNC_URL;
+          const keepTheme = state.settings?.theme || 'auto';
+          state = {
+            ...def,
+            ...data.state,
+            settings: {
+              ...def.settings,
+              ...(data.state.settings || {}),
+              syncUrl: data.state.settings?.syncUrl || keepSyncUrl,
+              theme: data.state.settings?.theme || keepTheme
+            }
+          };
+          state.updatedAt = remoteTs;
           state.tzOffsetMin = DEVICE_TZ_OFFSET;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           applyTheme();
           renderAll();
-        } else if (!data?.state || (state.updatedAt || 0) > (data.updatedAt || 0)) {
+          toast('Синхронизировано с облаком');
+        } else if ((!data?.state || remoteTs === 0) && localTs > 0) {
+          await pushToCloud();
+        } else if (localTs > remoteTs) {
           await pushToCloud();
         }
         setSyncDot('ok');
       } catch {
         setSyncDot('');
+      } finally {
+        isPulling = false;
       }
     }
 
@@ -1035,7 +1055,6 @@
           </div>
         ` : ''}
 
-        <!-- GOAL HERO -->
         <div class="card">
           <div class="row">
             <span class="eyebrow">Главная цель</span>
@@ -1055,7 +1074,6 @@
           </div>
         </div>
 
-        <!-- QUICK CAPTURE -->
         <div class="qc-wrap">
           <input id="qcInput" class="qc-input" placeholder="-500 кофе, +3000 заказ, !задача..." oninput="onQCInput(this.value)" onkeydown="if(event.key==='Enter') submitQC()" />
           <span id="qcBadge" class="qc-badge"></span>
@@ -1064,7 +1082,6 @@
           </button>
         </div>
 
-        <!-- DAILY FOCUS (STRICT 3) -->
         <div class="list-header">
           <span class="eyebrow">Фокус дня · ${focusTasks.filter(t => t.done).length}/${focusTasks.length || 3}</span>
           <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:12px;" onclick="openAddTaskSheet()">+ Задача</button>
@@ -1075,7 +1092,6 @@
             : `<div class="muted" style="padding:10px 2px;">Добавь до 3 главных задач через <b>!задача</b> или кнопку выше.</div>`}
         </div>
 
-        <!-- LATER / BACKLOG -->
         ${laterTasks.length ? `
           <div class="list-header">
             <span class="eyebrow">Позже · ${laterTasks.length}</span>
@@ -1085,7 +1101,6 @@
           </div>
         ` : ''}
 
-        <!-- TODAY NOTES -->
         ${todayNotes.length ? `
           <div class="list-header">
             <span class="eyebrow">Заметки дня · ${todayNotes.length}</span>
@@ -1131,7 +1146,7 @@
       `;
     }
 
-    /* ================= RENDER: FOCUS (POMODORO) ================= */
+    /* ================= RENDER: FOCUS ================= */
     function buildDialTicks() {
       let out = '';
       for (let i = 0; i < 60; i++) {
@@ -1246,7 +1261,6 @@
       const incPct = Math.round((stats.income / totalFlow) * 100);
       const expPct = stats.expense > 0 ? 100 - incPct : 0;
 
-      // Group transactions by date
       const grouped = {};
       stats.list.forEach(tx => {
         if (!grouped[tx.date]) grouped[tx.date] = [];
@@ -1317,7 +1331,7 @@
       renderFinance();
     }
 
-    /* ================= TABS (GPU TRANSITION) ================= */
+    /* ================= TABS ================= */
     const TAB_ORDER = ['today', 'focus', 'finance'];
 
     function switchTab(tab) {
@@ -1459,7 +1473,6 @@
       if (window._ntFocus && !putInFocus) toast('Фокус полон (3/3) — добавлено в Позже');
     };
 
-    /* Simple Rollover (Today or Delete only) */
     window.openRolloverSheet = () => {
       const overdue = getOverdueTasks();
       if (!overdue.length) { closeSheet(); return; }
@@ -1497,7 +1510,6 @@
       else closeSheet();
     };
 
-    /* Goal Progress */
     window.openGoalProgressSheet = () => {
       openSheet(`
         <h2 class="h2">Добавить прогресс</h2>
@@ -1518,7 +1530,6 @@
       }
     };
 
-    /* Pomodoro Controls */
     window.setPomoTask = (id) => {
       state.pomodoro.taskId = id;
       saveState();
@@ -1577,7 +1588,6 @@
       renderFocus();
     };
 
-    /* Finance Actions */
     window.setFinPeriod = (p) => {
       finPeriod = p;
       haptic('select');
@@ -1616,7 +1626,6 @@
       renderFinance();
     };
 
-    /* Settings Sheet */
     window.openSettingsSheet = () => {
       const tzH = (state.tzOffsetMin / 60);
       const tzLabel = 'UTC' + (tzH >= 0 ? '+' + tzH : tzH);
@@ -1773,7 +1782,12 @@
     /* ================= INIT ================= */
     applyTheme();
     renderAll();
-    if (getSyncUrl()) pullFromCloud();
+    if (getSyncUrl()) {
+      pullFromCloud();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') pullFromCloud();
+      });
+    }
   </script>
 </body>
 </html>
