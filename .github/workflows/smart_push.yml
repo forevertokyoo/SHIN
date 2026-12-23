@@ -1,0 +1,32 @@
+name: SHIN Smart Push
+
+on:
+  schedule:
+    # UTC+6 -> 09:00, 15:00, 21:30 локального времени
+    - cron: '0 3 * * *'
+    - cron: '0 9 * * *'
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Тест слота (morning / afternoon / evening — оставь пустым для авто)'
+        required: false
+        default: ''
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r bot/requirements.txt
+      - name: Run smart push bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WEBAPP_URL: ${{ secrets.WEBAPP_URL }}
+          FORCE_SLOT: ${{ github.event.inputs.slot }}
+        run: python bot/push_bot.py
