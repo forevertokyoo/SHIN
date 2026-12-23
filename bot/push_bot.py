@@ -28,10 +28,16 @@ def fetch_users() -> list[dict]:
         timeout=20,
     )
     if not res.ok:
-    print("SUPABASE_ERR:", res.status_code, "KEY_PREFIX:", SUPABASE_SERVICE_ROLE_KEY[:12], "BODY:", res.text)
+        print(
+            "SUPABASE_ERR:",
+            res.status_code,
+            "KEY_PREFIX:",
+            SUPABASE_SERVICE_ROLE_KEY[:12],
+            "BODY:",
+            res.text,
+        )
     res.raise_for_status()
     return res.json()
-
 
 def mark_pushed(tg_user_id: int, slot: str, local_date: str) -> None:
     col = f"last_push_{slot}"
