@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SHIN</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    /* ================= TOKENS ================= */
+    :root {
+      --r-card: 24px;
+      --r-md: 16px;
+      --r-pill: 999px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      --ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Obsidian Glass (Dark) */
+    [data-theme="dark"] {
+      --bg: #09090b;
+      --bg-glow-1: rgba(255, 255, 255, 0.055);
+      --bg-glow-2: rgba(232, 93, 74, 0.09);
+      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.072) 0%, rgba(255, 255, 255, 0.028) 100%);
+      --card-solid: #141417;
+      --surface-2: rgba(255, 255, 255, 0.065);
+      --surface-3: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+      --text: #fafafa;
+      --text-2: rgba(250, 250, 250, 0.58);
+      --text-3: rgba(250, 250, 250, 0.34);
+      --cta-bg: #fafafa;
+      --cta-text: #09090b;
+      --accent: #e85d4a;
+      --accent-soft: rgba(232, 93, 74, 0.15);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --dock-bg: rgba(18, 18, 22, 0.78);
+      --dock-pill: rgba(255, 255, 255, 0.12);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      --tick-dim: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Warm Alabaster (Light) */
+    [data-theme="light"] {
+      --bg: #f4f2ed;
+      --bg-glow-1: rgba(255, 255, 255, 0.9);
+      --bg-glow-2: rgba(232, 93, 74, 0.06);
+      --card-bg: linear-gradient(180deg, #ffffff 0%, #fcfbf9 100%);
+      --card-solid: #ffffff;
+      --surface-2: rgba(18, 18, 20, 0.045);
+      --surface-3: rgba(18, 18, 20, 0.08);
+      --border: rgba(18, 18, 20, 0.065);
+      --border-hi: rgba(18, 18, 20, 0.13);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --text: #111113;
+      --text-2: rgba(17, 17, 19, 0.56);
+      --text-3: rgba(17, 17, 19, 0.34);
+      --cta-bg: #111113;
+      --cta-text: #ffffff;
+      --accent: #d94e3b;
+      --accent-soft: rgba(217, 78, 59, 0.11);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.11);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --dock-bg: rgba(255, 255, 255, 0.82);
+      --dock-pill: rgba(17, 17, 19, 0.08);
+      --shadow: 0 2px 6px rgba(17, 17, 19, 0.03), 0 12px 32px rgba(17, 17, 19, 0.055);
+      --tick-dim: rgba(17, 17, 19, 0.13);
+    }
+
+    /* ================= BASE & NATIVE SCROLL ================= */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+      font-family: inherit;
+    }
+
+    html {
+      height: 100%;
+      background: var(--bg);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.42;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      background: transparent;
+    }
+
+    /* Static Ambient Backdrop (Zero animation = Locked 60fps) */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(90% 45% at 50% -10%, var(--bg-glow-1), transparent 70%),
+        radial-gradient(65% 40% at 88% 12%, var(--bg-glow-2), transparent 65%),
+        var(--bg);
+    }
+
+    .shell {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: calc(14px + var(--safe-top)) 16px calc(108px + var(--safe-bottom));
+    }
+
+    /* ================= TOP BAR ================= */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 2px 2px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .brand-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-left: 2px;
+      vertical-align: middle;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-3);
+      transition: background 0.25s ease;
+    }
+    .sync-dot.ok { background: var(--ok); }
+    .sync-dot.busy { background: var(--warn); }
+
+    /* ================= TYPOGRAPHY ================= */
+    .h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.035em; margin: 0; line-height: 1.12; }
+    .h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+    .num-xl { font-size: 38px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .num-lg { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .num-md { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--text-2); font-size: 13px; }
+    .small { color: var(--text-3); font-size: 12px; }
+
+    /* ================= GPU TAB VIEWS ================= */
+    .views-stage {
+      position: relative;
+      width: 100%;
+    }
+    .view-panel {
+      display: none;
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+      will-change: transform, opacity;
+      transition: opacity 0.24s var(--ease-ios), transform 0.28s var(--ease-ios);
+    }
+    .view-panel.mounted {
+      display: block;
+    }
+    .view-panel.active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* ================= SURFACES ================= */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow);
+      border-radius: var(--r-card);
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    .card-tight { padding: 14px 16px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .col { display: flex; flex-direction: column; gap: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mt-6 { margin-top: 6px; }
+    .mt-10 { margin-top: 10px; }
+    .mt-14 { margin-top: 14px; }
+    .mt-18 { margin-top: 18px; }
+
+    /* ================= PILLS & BUTTONS ================= */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: var(--r-pill);
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.12s var(--ease-ios), opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-cta { background: var(--cta-bg); color: var(--cta-text); width: 100%; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 13px; font-size: 13px; }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+      padding: 0;
+    }
+    .icon-btn:active { transform: scale(0.92); background: var(--surface-3); }
+    .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ================= INPUTS ================= */
+    .input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 13px 15px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .input:focus { border-color: var(--border-hi); background: var(--surface-3); }
+    .input::placeholder { color: var(--text-3); }
+
+    .qc-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow);
+      border-radius: var(--r-pill);
+      padding: 6px 6px 6px 16px;
+      margin-bottom: 14px;
+    }
+    .qc-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      min-width: 0;
+    }
+    .qc-input::placeholder { color: var(--text-3); }
+    .qc-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      color: var(--text-2);
+      white-space: nowrap;
+      display: none;
+    }
+    .qc-badge.show { display: inline-block; }
+    .qc-send {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .qc-send:active { transform: scale(0.92); }
+
+    /* ================= GOAL PROGRESS BAR ================= */
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: var(--r-pill);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--text);
+      border-radius: var(--r-pill);
+      transition: width 0.45s var(--ease-ios);
+    }
+    .bar-fill.accent { background: var(--accent); }
+
+    /* ================= TASKS ================= */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      margin: 18px 0 10px;
+    }
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .task-row:first-child { padding-top: 2px; }
+    .task-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .check-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.8px solid var(--border-hi);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all 0.16s var(--ease-ios);
+      color: transparent;
+      background: transparent;
+    }
+    .check-btn.done {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--bg);
+    }
+    .task-text {
+      flex: 1;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+      cursor: pointer;
+    }
+    .task-text.done {
+      color: var(--text-3);
+      text-decoration: line-through;
+    }
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: var(--surface-2);
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .mini-btn:active { transform: scale(0.9); color: var(--text); }
+    .mini-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ================= FOCUS DIAL (240px PRECISION) ================= */
+    .dial-wrap {
+      position: relative;
+      width: 244px;
+      height: 244px;
+      margin: 8px auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dial-svg {
+      width: 244px;
+      height: 244px;
+    }
+    .dial-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .dial-time {
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    /* Segmented Controls */
+    .seg {
+      position: relative;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-pill);
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-item {
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.2s var(--ease-ios);
+    }
+    .seg-item.active {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+    }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      outline: none;
+      margin: 10px 0 4px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    /* Swipe-to-Start */
+    .swipe-track {
+      position: relative;
+      height: 56px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+    .swipe-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-2);
+      letter-spacing: -0.01em;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .swipe-thumb {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.24s var(--ease-ios);
+      will-change: transform;
+    }
+    .swipe-thumb.dragging { transition: none; cursor: grabbing; }
+
+    /* ================= FINANCE BAR ================= */
+    .split-bar {
+      display: flex;
+      height: 8px;
+      border-radius: var(--r-pill);
+      overflow: hidden;
+      background: var(--surface-2);
+      gap: 3px;
+    }
+    .split-inc { background: var(--ok); height: 100%; border-radius: var(--r-pill); transition: width 0.35s var(--ease-ios); }
+    .split-exp { background: var(--accent); height: 100%; border-radius: var(--r-pill); transition: width 0.35s var(--ease-ios); }
+
+    .tx-date-head {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+      margin: 14px 0 6px;
+    }
+    .tx-date-head:first-child { margin-top: 2px; }
+
+    /* ================= FLOATING LIQUID DOCK ================= */
+    .dock {
+      position: fixed;
+      left: 50%;
+      transform: translate3d(-50%, 0, 0);
+      bottom: calc(14px + var(--safe-bottom));
+      width: calc(100% - 32px);
+      max-width: 390px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--border-hi);
+      box-shadow: var(--specular), var(--shadow);
+      border-radius: 30px;
+      padding: 5px;
+      z-index: 60;
+    }
+    .dock-inner {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .dock-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc(100% / 3);
+      height: 100%;
+      border-radius: 25px;
+      background: var(--dock-pill);
+      border: 1px solid var(--border);
+      transition: transform 0.34s var(--ease-ios);
+      will-change: transform;
+      pointer-events: none;
+    }
+    .dock-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 4px;
+      border-radius: 25px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--text-2);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .dock-btn.active { color: var(--text); }
+    .dock-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ================= MODAL SHEET ================= */
+    .sheet-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 120;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-bg.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card-solid);
+      border-top: 1px solid var(--border-hi);
+      border-radius: 28px 28px 0 0;
+      padding: 12px 20px calc(24px + var(--safe-bottom));
+      max-height: 86vh;
+      overflow-y: auto;
+      animation: sheetIn 0.24s var(--ease-ios);
+    }
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--border-hi);
+      margin: 0 auto 16px;
+    }
+    @keyframes sheetIn {
+      from { transform: translate3d(0, 32px, 0); opacity: 0; }
+      to { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+
+    /* ================= TOAST ================= */
+    .toast {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translate3d(-50%, -16px, 0);
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      padding: 9px 16px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.24s var(--ease-ios);
+      z-index: 200;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="ambient-bg"></div>
+  <div id="toast" class="toast"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <span class="brand">SHIN<span class="brand-dot"></span></span>
+        <span id="syncDot" class="sync-dot" title="Статус облака"></span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeBtn" aria-label="Сменить тему" onclick="cycleTheme()">
+          <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="icon-btn" aria-label="Настройки" onclick="openSettingsSheet()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="views-stage">
+      <section id="view-today" class="view-panel mounted active"></section>
+      <section id="view-focus" class="view-panel"></section>
+      <section id="view-finance" class="view-panel"></section>
+    </main>
+  </div>
+
+  <nav class="dock" aria-label="Навигация">
+    <div class="dock-inner">
+      <div id="dockPill" class="dock-pill"></div>
+      <button class="dock-btn active" data-tab="today" data-idx="0">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+        <span>Сегодня</span>
+      </button>
+      <button class="dock-btn" data-tab="focus" data-idx="1">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+        <span>Фокус</span>
+      </button>
+      <button class="dock-btn" data-tab="finance" data-idx="2">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>
+        <span>Деньги</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="sheetBg" class="sheet-bg">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ================= CONFIG ================= */
+    // Вставь сюда URL своей Supabase Edge Function после деплоя (или укажи в Настройках внутри приложения):
+    const DEFAULT_SYNC_URL = '';
+
+    /* ================= TELEGRAM SDK ================= */
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function haptic(type = 'light') {
+      try {
+        if (!tg?.HapticFeedback) return;
+        if (type === 'select') tg.HapticFeedback.selectionChanged();
+        else if (['success', 'warning', 'error'].includes(type)) tg.HapticFeedback.notificationOccurred(type);
+        else tg.HapticFeedback.impactOccurred(type);
+      } catch (_) {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    /* ================= DATE & FORMAT HELPERS ================= */
+    function localDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function daysBetween(aStr, bStr) {
+      const a = new Date(aStr + 'T00:00:00');
+      const b = new Date(bStr + 'T00:00:00');
+      return Math.round((b - a) / 86400000);
+    }
+
+    function fmtMoney(n) {
+      return Math.round(n || 0).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    /* ================= STATE & CLOUD SYNC ================= */
+    const STORAGE_KEY = 'shin_os_v2';
+    const DEVICE_TZ_OFFSET = -new Date().getTimezoneOffset(); // minutes east of UTC (e.g. +360 for UTC+6)
+
+    function defaultState() {
+      return {
+        updatedAt: Date.now(),
+        tzOffsetMin: DEVICE_TZ_OFFSET,
+        settings: {
+          theme: 'auto', // auto | dark | light
+          syncUrl: DEFAULT_SYNC_URL
+        },
+        goal: {
+          title: 'Первые 50 000 ₽ в месяц',
+          target: 50000,
+          current: 12000,
+          unit: '₽',
+          deadline: localDateStr(38)
+        },
+        tasks: [
+          { id: uid(), title: 'Выбрать 3 главные задачи на день', date: localDateStr(), focus: true, done: false },
+          { id: uid(), title: 'Провести 1 сессию фокуса 25 мин', date: localDateStr(), focus: true, done: false }
+        ],
+        notes: [], // { id, date, time, text }
+        transactions: [
+          { id: uid(), type: 'income', amount: 12000, note: 'Оплата проекта', date: localDateStr() },
+          { id: uid(), type: 'expense', amount: 450, note: 'Кофе и перекус', date: localDateStr() }
+        ],
+        pomodoro: {
+          workMin: 25,
+          breakMin: 5,
+          mode: 'work',
+          running: false,
+          endTimestamp: null,
+          taskId: '',
+          sessions: [] // { id, date, minutes }
+        }
+      };
+    }
+
+    let state = loadLocalState();
+    let activeTab = 'today';
+    let finPeriod = 'month'; // week | month
+    let syncTimer = null;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const merged = { ...defaultState(), ...parsed };
+        merged.settings = { ...defaultState().settings, ...(parsed.settings || {}) };
+        merged.pomodoro = { ...defaultState().pomodoro, ...(parsed.pomodoro || {}) };
+        merged.tzOffsetMin = DEVICE_TZ_OFFSET;
+        return merged;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function setSyncDot(status) {
+      const el = document.getElementById('syncDot');
+      if (!el) return;
+      el.className = 'sync-dot' + (status ? ' ' + status : '');
+    }
+
+    function getSyncUrl() {
+      return (state.settings.syncUrl || DEFAULT_SYNC_URL || '').trim();
+    }
+
+    function saveState() {
+      state.updatedAt = Date.now();
+      state.tzOffsetMin = DEVICE_TZ_OFFSET;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const url = getSyncUrl();
+      if (url && tg?.initData) {
+        setSyncDot('busy');
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(pushToCloud, 900);
+      }
+    }
+
+    async function pushToCloud() {
+      const url = getSyncUrl();
+      if (!url || !tg?.initData) return;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-init-data': tg.initData
+          },
+          body: JSON.stringify({
+            state,
+            updatedAt: state.updatedAt,
+            tzOffsetMin: state.tzOffsetMin
+          })
+        });
+        setSyncDot(res.ok ? 'ok' : '');
+      } catch {
+        setSyncDot('');
+      }
+    }
+
+    async function pullFromCloud() {
+      const url = getSyncUrl();
+      if (!url || !tg?.initData) return;
+      setSyncDot('busy');
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: { 'x-telegram-init-data': tg.initData }
+        });
+        if (!res.ok) { setSyncDot(''); return; }
+        const data = await res.json();
+        if (data?.state && (data.updatedAt || 0) > (state.updatedAt || 0)) {
+          state = { ...defaultState(), ...data.state };
+          state.tzOffsetMin = DEVICE_TZ_OFFSET;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          applyTheme();
+          renderAll();
+        } else if (!data?.state || (state.updatedAt || 0) > (data.updatedAt || 0)) {
+          await pushToCloud();
+        }
+        setSyncDot('ok');
+      } catch {
+        setSyncDot('');
+      }
+    }
+
+    /* ================= THEME ================= */
+    function applyTheme() {
+      let t = state.settings.theme;
+      if (t === 'auto') t = tg?.colorScheme === 'light' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', t);
+      try {
+        if (tg?.setHeaderColor) tg.setHeaderColor(t === 'dark' ? '#09090b' : '#f4f2ed');
+        if (tg?.setBackgroundColor) tg.setBackgroundColor(t === 'dark' ? '#09090b' : '#f4f2ed');
+      } catch (_) {}
+    }
+
+    window.cycleTheme = () => {
+      const current = document.body.getAttribute('data-theme');
+      state.settings.theme = current === 'dark' ? 'light' : 'dark';
+      haptic('select');
+      applyTheme();
+      saveState();
+      toast(state.settings.theme === 'dark' ? 'Obsidian Glass' : 'Warm Alabaster');
+    };
+
+    /* ================= DOMAIN LOGIC ================= */
+    function getPace() {
+      const { target, current, deadline, unit } = state.goal;
+      const left = Math.max(0, target - current);
+      const days = Math.max(1, daysBetween(localDateStr(), deadline));
+      const perDay = left / days;
+      const pct = Math.min(100, Math.round((current / Math.max(1, target)) * 100));
+      return { left, days, perDay, pct, unit };
+    }
+
+    function getOverdueTasks() {
+      const today = localDateStr();
+      return state.tasks.filter(t => !t.done && t.date && t.date < today);
+    }
+
+    function parseQuickCapture(raw) {
+      const s = raw.trim();
+      if (!s) return { type: 'empty', badge: '' };
+      if (/^-\s*\d+/.test(s)) return { type: 'expense', badge: 'Расход' };
+      if (/^\+\s*\d+/.test(s)) return { type: 'income', badge: 'Доход' };
+      if (s.startsWith('!')) return { type: 'task', badge: 'Задача' };
+      return { type: 'note', badge: 'Заметка' };
+    }
+
+    function executeQuickCapture(raw) {
+      const s = raw.trim();
+      if (!s) return;
+      const info = parseQuickCapture(s);
+      const today = localDateStr();
+
+      if (info.type === 'expense' || info.type === 'income') {
+        const m = s.match(/^([+-])\s*(\d+(?:[.,]\d+)?)\s*(.*)$/);
+        if (m) {
+          const amount = parseFloat(m[2].replace(',', '.'));
+          const note = m[3].trim() || (info.type === 'income' ? 'Доход' : 'Расход');
+          state.transactions.unshift({ id: uid(), type: info.type, amount, note, date: today });
+          haptic('success');
+          toast(`${info.type === 'income' ? '+' : '−'}${fmtMoney(amount)} · ${note}`);
+        }
+      } else if (info.type === 'task') {
+        const title = s.slice(1).trim();
+        if (!title) return;
+        const focusCount = state.tasks.filter(t => t.date === today && t.focus && !t.done).length;
+        state.tasks.unshift({ id: uid(), title, date: today, focus: focusCount < 3, done: false });
+        haptic('success');
+        toast(focusCount < 3 ? 'В фокусе дня' : 'Добавлено в «Позже»');
+      } else {
+        const time = new Date().toTimeString().slice(0, 5);
+        state.notes.unshift({ id: uid(), date: today, time, text: s });
+        haptic('light');
+        toast('Заметка сохранена');
+      }
+      saveState();
+      renderToday();
+      renderFinance();
+    }
+
+    function getFinanceStats(period) {
+      const today = localDateStr();
+      const cutoff = period === 'week' ? localDateStr(-6) : today.slice(0, 7) + '-01';
+      const list = state.transactions.filter(t => t.date >= cutoff);
+      let income = 0, expense = 0;
+      list.forEach(t => {
+        if (t.type === 'income') income += t.amount;
+        else expense += t.amount;
+      });
+      return { income, expense, balance: income - expense, list };
+    }
+
+    /* ================= RENDER: TODAY ================= */
+    function renderToday() {
+      const today = localDateStr();
+      const pace = getPace();
+      const overdue = getOverdueTasks();
+      const focusTasks = state.tasks.filter(t => t.date === today && t.focus).slice(0, 3);
+      const laterTasks = state.tasks.filter(t => (!t.date || t.date >= today) && !t.focus);
+      const todayNotes = state.notes.filter(n => n.date === today);
+
+      const dateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+      const paceBadge = pace.left === 0
+        ? `<span class="pill ok">Цель закрыта</span>`
+        : `<span class="pill accent">${Math.ceil(pace.perDay).toLocaleString('ru-RU')} ${esc(pace.unit)} / день</span>`;
+
+      document.getElementById('view-today').innerHTML = `
+        <div style="margin-bottom:16px;">
+          <h1 class="h1">Сегодня</h1>
+          <div class="muted mt-6" style="text-transform:capitalize;">${dateLabel}</div>
+        </div>
+
+        ${overdue.length ? `
+          <div class="card card-tight" style="border-color: var(--warn-soft);">
+            <div class="row">
+              <div class="col" style="gap:2px;">
+                <span class="eyebrow" style="color:var(--warn)">Незакрытые вчера · ${overdue.length}</span>
+                <span class="muted">Перенести на сегодня или убрать</span>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="openRolloverSheet()">Разобрать</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- GOAL HERO -->
+        <div class="card">
+          <div class="row">
+            <span class="eyebrow">Главная цель</span>
+            ${paceBadge}
+          </div>
+          <div class="h2 mt-10">${esc(state.goal.title)}</div>
+          <div class="row mt-14" style="align-items:baseline;">
+            <div class="num-xl">${state.goal.current.toLocaleString('ru-RU')}<span style="font-size:17px;font-weight:500;color:var(--text-2);margin-left:5px;">/ ${state.goal.target.toLocaleString('ru-RU')} ${esc(state.goal.unit)}</span></div>
+            <span class="small">${pace.days} дн.</span>
+          </div>
+          <div class="bar-track mt-14">
+            <div class="bar-fill accent" style="width:${pace.pct}%"></div>
+          </div>
+          <div class="row mt-10">
+            <span class="small">${pace.pct}% выполнено</span>
+            <button class="btn btn-ghost btn-sm" onclick="openGoalProgressSheet()">+ Прогресс</button>
+          </div>
+        </div>
+
+        <!-- QUICK CAPTURE -->
+        <div class="qc-wrap">
+          <input id="qcInput" class="qc-input" placeholder="-500 кофе, +3000 заказ, !задача..." oninput="onQCInput(this.value)" onkeydown="if(event.key==='Enter') submitQC()" />
+          <span id="qcBadge" class="qc-badge"></span>
+          <button class="qc-send" aria-label="Отправить" onclick="submitQC()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- DAILY FOCUS (STRICT 3) -->
+        <div class="list-header">
+          <span class="eyebrow">Фокус дня · ${focusTasks.filter(t => t.done).length}/${focusTasks.length || 3}</span>
+          <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:12px;" onclick="openAddTaskSheet()">+ Задача</button>
+        </div>
+        <div class="card card-tight">
+          ${focusTasks.length
+            ? focusTasks.map(t => renderTaskRow(t, true)).join('')
+            : `<div class="muted" style="padding:10px 2px;">Добавь до 3 главных задач через <b>!задача</b> или кнопку выше.</div>`}
+        </div>
+
+        <!-- LATER / BACKLOG -->
+        ${laterTasks.length ? `
+          <div class="list-header">
+            <span class="eyebrow">Позже · ${laterTasks.length}</span>
+          </div>
+          <div class="card card-tight">
+            ${laterTasks.map(t => renderTaskRow(t, false)).join('')}
+          </div>
+        ` : ''}
+
+        <!-- TODAY NOTES -->
+        ${todayNotes.length ? `
+          <div class="list-header">
+            <span class="eyebrow">Заметки дня · ${todayNotes.length}</span>
+          </div>
+          <div class="card card-tight">
+            ${todayNotes.map(n => `
+              <div class="task-row">
+                <div class="col" style="flex:1;gap:2px;">
+                  <div style="font-size:14px;">${esc(n.text)}</div>
+                  <div class="small">${n.time}</div>
+                </div>
+                <button class="mini-btn" aria-label="Удалить" onclick="deleteNote('${n.id}')">
+                  <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function renderTaskRow(t, isFocus) {
+      return `
+        <div class="task-row">
+          <button class="check-btn ${t.done ? 'done' : ''}" onclick="toggleTask('${t.id}')" aria-label="Выполнить">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+          <div class="task-text ${t.done ? 'done' : ''}" onclick="toggleTask('${t.id}')">${esc(t.title)}</div>
+          <div class="task-actions">
+            ${!t.done ? `
+              <button class="mini-btn" title="В фокус" onclick="startTaskFocus('${t.id}')">
+                <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </button>
+            ` : ''}
+            <button class="mini-btn" title="${isFocus ? 'Убрать в Позже' : 'Поднять в Фокус'}" onclick="toggleFocusSlot('${t.id}')">
+              <svg viewBox="0 0 24 24">${isFocus ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7 7"/>'}</svg>
+            </button>
+            <button class="mini-btn" title="Удалить" onclick="deleteTask('${t.id}')">
+              <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ================= RENDER: FOCUS (POMODORO) ================= */
+    function buildDialTicks() {
+      let out = '';
+      for (let i = 0; i < 60; i++) {
+        const major = i % 5 === 0;
+        const r1 = major ? 96 : 100;
+        const r2 = 107;
+        const angle = (i * 6 - 90) * (Math.PI / 180);
+        const x1 = (122 + r1 * Math.cos(angle)).toFixed(1);
+        const y1 = (122 + r1 * Math.sin(angle)).toFixed(1);
+        const x2 = (122 + r2 * Math.cos(angle)).toFixed(1);
+        const y2 = (122 + r2 * Math.sin(angle)).toFixed(1);
+        out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--tick-dim)" stroke-width="${major ? 1.8 : 1}" stroke-linecap="round"/>`;
+      }
+      return out;
+    }
+    const DIAL_TICKS_SVG = buildDialTicks();
+
+    function getPomoRemainingSec() {
+      const p = state.pomodoro;
+      if (!p.running || !p.endTimestamp) return (p.mode === 'work' ? p.workMin : p.breakMin) * 60;
+      return Math.max(0, Math.ceil((p.endTimestamp - Date.now()) / 1000));
+    }
+
+    function renderFocus() {
+      const p = state.pomodoro;
+      const rem = getPomoRemainingSec();
+      const total = (p.mode === 'work' ? p.workMin : p.breakMin) * 60;
+      const ratio = Math.max(0, Math.min(1, rem / Math.max(1, total)));
+      const r = 115;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - ratio);
+      const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+      const ss = String(rem % 60).padStart(2, '0');
+
+      const today = localDateStr();
+      const todaySessions = p.sessions.filter(s => s.date === today);
+      const todayMin = todaySessions.reduce((a, b) => a + b.minutes, 0);
+      const openTasks = state.tasks.filter(t => !t.done);
+
+      document.getElementById('view-focus').innerHTML = `
+        <div class="row" style="margin-bottom:16px;">
+          <div>
+            <h1 class="h1">Фокус</h1>
+            <div class="muted mt-6">Сегодня: ${todayMin} мин · ${todaySessions.length} сесс.</div>
+          </div>
+          <span class="pill ${p.mode === 'work' ? 'accent' : 'ok'}">${p.mode === 'work' ? 'Работа' : 'Отдых'}</span>
+        </div>
+
+        <div class="card">
+          <div class="dial-wrap">
+            <svg class="dial-svg" viewBox="0 0 244 244">
+              ${DIAL_TICKS_SVG}
+              <circle cx="122" cy="122" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="4" />
+              <circle id="dialArc" cx="122" cy="122" r="${r}" fill="none"
+                stroke="${p.mode === 'work' ? 'var(--accent)' : 'var(--ok)'}"
+                stroke-width="4.5" stroke-linecap="round"
+                transform="rotate(-90 122 122)"
+                stroke-dasharray="${circ.toFixed(2)}"
+                stroke-dashoffset="${offset.toFixed(2)}" />
+            </svg>
+            <div class="dial-center">
+              <div id="dialTime" class="dial-time">${mm}:${ss}</div>
+              <div class="small">${p.running ? (p.mode === 'work' ? 'Идёт сессия' : 'Перерыв') : 'Готов'}</div>
+            </div>
+          </div>
+
+          <select class="input" style="margin-bottom:12px;" onchange="setPomoTask(this.value)">
+            <option value="">Без привязки к задаче</option>
+            ${openTasks.map(t => `<option value="${t.id}" ${p.taskId === t.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}
+          </select>
+
+          <div class="seg" style="margin-bottom:14px;">
+            ${[[15,5,'15 / 5'],[25,5,'25 / 5'],[45,10,'45 / 10']].map(([w,b,lbl]) => `
+              <div class="seg-item ${p.workMin===w && p.breakMin===b ? 'active' : ''}" onclick="setPomoPreset(${w},${b})">${lbl}</div>
+            `).join('')}
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div>
+              <div class="row"><span class="small">Работа</span><span class="small"><b>${p.workMin} мин</b></span></div>
+              <input type="range" min="10" max="60" step="5" value="${p.workMin}" ${p.running ? 'disabled' : ''} oninput="setPomoSlider('workMin', this.value)" />
+            </div>
+            <div>
+              <div class="row"><span class="small">Отдых</span><span class="small"><b>${p.breakMin} мин</b></span></div>
+              <input type="range" min="3" max="20" step="1" value="${p.breakMin}" ${p.running ? 'disabled' : ''} oninput="setPomoSlider('breakMin', this.value)" />
+            </div>
+          </div>
+
+          ${!p.running ? `
+            <div class="swipe-track" id="swipeTrack">
+              <span class="swipe-label" id="swipeLabel">Свайп для старта</span>
+              <div class="swipe-thumb" id="swipeThumb">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+              </div>
+            </div>
+          ` : `
+            <div class="grid-2">
+              <button class="btn btn-ghost" onclick="stopPomo()">Сбросить</button>
+              <button class="btn btn-cta" onclick="completePomoSession()">Завершить</button>
+            </div>
+          `}
+        </div>
+      `;
+
+      if (!p.running) bindSwipeStart();
+    }
+
+    /* ================= RENDER: FINANCE ================= */
+    function renderFinance() {
+      const stats = getFinanceStats(finPeriod);
+      const totalFlow = Math.max(1, stats.income + stats.expense);
+      const incPct = Math.round((stats.income / totalFlow) * 100);
+      const expPct = stats.expense > 0 ? 100 - incPct : 0;
+
+      // Group transactions by date
+      const grouped = {};
+      stats.list.forEach(tx => {
+        if (!grouped[tx.date]) grouped[tx.date] = [];
+        grouped[tx.date].push(tx);
+      });
+      const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+      document.getElementById('view-finance').innerHTML = `
+        <div class="row" style="margin-bottom:16px;">
+          <h1 class="h1">Деньги</h1>
+          <button class="btn btn-ghost btn-sm" onclick="openTxSheet()">+ Операция</button>
+        </div>
+
+        <div class="seg" style="margin-bottom:14px;">
+          <div class="seg-item ${finPeriod === 'week' ? 'active' : ''}" onclick="setFinPeriod('week')">Неделя</div>
+          <div class="seg-item ${finPeriod === 'month' ? 'active' : ''}" onclick="setFinPeriod('month')">Месяц</div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Баланс · ${finPeriod === 'week' ? '7 дней' : 'текущий месяц'}</div>
+          <div class="num-xl mt-10">${stats.balance >= 0 ? '+' : '−'}${fmtMoney(Math.abs(stats.balance))}</div>
+
+          <div class="split-bar mt-18">
+            <div class="split-inc" style="width:${incPct}%"></div>
+            <div class="split-exp" style="width:${expPct}%"></div>
+          </div>
+
+          <div class="grid-2 mt-14">
+            <div class="col">
+              <span class="small">Доход</span>
+              <span class="num-md" style="color:var(--ok)">+${fmtMoney(stats.income)}</span>
+            </div>
+            <div class="col">
+              <span class="small">Расход</span>
+              <span class="num-md" style="color:var(--accent)">−${fmtMoney(stats.expense)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="list-header">
+          <span class="eyebrow">Операции · ${stats.list.length}</span>
+        </div>
+
+        <div class="card card-tight">
+          ${dates.length ? dates.map(d => `
+            <div class="tx-date-head">${d === localDateStr() ? 'Сегодня' : d === localDateStr(-1) ? 'Вчера' : d}</div>
+            ${grouped[d].map(tx => `
+              <div class="task-row">
+                <div class="col" style="flex:1;gap:2px;">
+                  <div style="font-size:15px;font-weight:500;">${esc(tx.note)}</div>
+                </div>
+                <div class="num-md" style="color:${tx.type === 'income' ? 'var(--ok)' : 'var(--text)'}">
+                  ${tx.type === 'income' ? '+' : '−'}${fmtMoney(tx.amount)}
+                </div>
+                <button class="mini-btn" aria-label="Удалить" onclick="deleteTx('${tx.id}')">
+                  <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            `).join('')}
+          `).join('') : `<div class="muted" style="padding:10px 2px;">Операций за этот период нет.</div>`}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderToday();
+      renderFocus();
+      renderFinance();
+    }
+
+    /* ================= TABS (GPU TRANSITION) ================= */
+    const TAB_ORDER = ['today', 'focus', 'finance'];
+
+    function switchTab(tab) {
+      if (tab === activeTab) return;
+      const prevEl = document.getElementById('view-' + activeTab);
+      const nextEl = document.getElementById('view-' + tab);
+      const idx = TAB_ORDER.indexOf(tab);
+
+      activeTab = tab;
+      haptic('select');
+
+      document.getElementById('dockPill').style.transform = `translate3d(${idx * 100}%, 0, 0)`;
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+
+      prevEl.classList.remove('active');
+      prevEl.classList.remove('mounted');
+
+      nextEl.classList.add('mounted');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          nextEl.classList.add('active');
+        });
+      });
+
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (tab === 'focus' && !state.pomodoro.running) bindSwipeStart();
+    }
+
+    document.querySelectorAll('.dock-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    /* ================= SHEETS ================= */
+    function openSheet(html) {
+      document.getElementById('sheetBody').innerHTML = html;
+      document.getElementById('sheetBg').classList.add('open');
+      haptic('light');
+    }
+    function closeSheet() {
+      document.getElementById('sheetBg').classList.remove('open');
+    }
+    document.getElementById('sheetBg').addEventListener('click', e => {
+      if (e.target.id === 'sheetBg') closeSheet();
+    });
+
+    /* ================= ACTIONS ================= */
+    window.onQCInput = (val) => {
+      const b = document.getElementById('qcBadge');
+      if (!b) return;
+      const info = parseQuickCapture(val);
+      b.textContent = info.badge;
+      b.classList.toggle('show', !!info.badge);
+    };
+
+    window.submitQC = () => {
+      const inp = document.getElementById('qcInput');
+      if (!inp || !inp.value.trim()) return;
+      executeQuickCapture(inp.value);
+    };
+
+    window.toggleTask = (id) => {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      haptic(t.done ? 'success' : 'light');
+      saveState();
+      renderToday();
+      renderFocus();
+    };
+
+    window.toggleFocusSlot = (id) => {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      const today = localDateStr();
+      if (!t.focus) {
+        const count = state.tasks.filter(x => x.date === today && x.focus).length;
+        if (count >= 3) {
+          haptic('warning');
+          toast('В фокусе уже 3 задачи');
+          return;
+        }
+        t.date = today;
+        t.focus = true;
+      } else {
+        t.focus = false;
+      }
+      haptic('select');
+      saveState();
+      renderToday();
+    };
+
+    window.deleteTask = (id) => {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      haptic('light');
+      saveState();
+      renderToday();
+      renderFocus();
+    };
+
+    window.deleteNote = (id) => {
+      state.notes = state.notes.filter(x => x.id !== id);
+      haptic('light');
+      saveState();
+      renderToday();
+    };
+
+    window.startTaskFocus = (id) => {
+      state.pomodoro.taskId = id;
+      saveState();
+      renderFocus();
+      switchTab('focus');
+    };
+
+    window.openAddTaskSheet = () => {
+      openSheet(`
+        <h2 class="h2">Новая задача</h2>
+        <input id="ntTitle" class="input mt-14" placeholder="Что нужно сделать?" autofocus />
+        <div class="seg mt-10">
+          <div id="ntFocus" class="seg-item active" onclick="window._ntFocus=true;this.classList.add('active');document.getElementById('ntLater').classList.remove('active')">Фокус дня</div>
+          <div id="ntLater" class="seg-item" onclick="window._ntFocus=false;this.classList.add('active');document.getElementById('ntFocus').classList.remove('active')">Позже</div>
+        </div>
+        <button class="btn btn-cta mt-14" onclick="createTask()">Добавить</button>
+      `);
+      window._ntFocus = true;
+    };
+
+    window.createTask = () => {
+      const title = document.getElementById('ntTitle').value.trim();
+      if (!title) return;
+      const today = localDateStr();
+      const focusCount = state.tasks.filter(t => t.date === today && t.focus).length;
+      const putInFocus = window._ntFocus && focusCount < 3;
+      state.tasks.unshift({ id: uid(), title, date: today, focus: putInFocus, done: false });
+      haptic('success');
+      saveState();
+      closeSheet();
+      renderToday();
+      renderFocus();
+      if (window._ntFocus && !putInFocus) toast('Фокус полон (3/3) — добавлено в Позже');
+    };
+
+    /* Simple Rollover (Today or Delete only) */
+    window.openRolloverSheet = () => {
+      const overdue = getOverdueTasks();
+      if (!overdue.length) { closeSheet(); return; }
+      openSheet(`
+        <h2 class="h2">Незакрытые задачи (${overdue.length})</h2>
+        <div class="col mt-14" style="gap:10px;">
+          ${overdue.map(t => `
+            <div class="card card-tight" style="margin:0;">
+              <div style="font-size:15px;font-weight:500;">${esc(t.title)}</div>
+              <div class="grid-2 mt-10">
+                <button class="btn btn-cta btn-sm" onclick="rolloverTask('${t.id}', true)">На сегодня</button>
+                <button class="btn btn-ghost btn-sm" onclick="rolloverTask('${t.id}', false)">Удалить</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    };
+
+    window.rolloverTask = (id, moveToday) => {
+      if (moveToday) {
+        const t = state.tasks.find(x => x.id === id);
+        if (t) {
+          const focusCount = state.tasks.filter(x => x.date === localDateStr() && x.focus).length;
+          t.date = localDateStr();
+          t.focus = focusCount < 3;
+        }
+      } else {
+        state.tasks = state.tasks.filter(x => x.id !== id);
+      }
+      haptic('light');
+      saveState();
+      renderToday();
+      if (getOverdueTasks().length) openRolloverSheet();
+      else closeSheet();
+    };
+
+    /* Goal Progress */
+    window.openGoalProgressSheet = () => {
+      openSheet(`
+        <h2 class="h2">Добавить прогресс</h2>
+        <div class="muted mt-6">${esc(state.goal.title)}</div>
+        <input id="gpVal" type="number" class="input mt-14" placeholder="Сколько добавить (${esc(state.goal.unit)})?" />
+        <button class="btn btn-cta mt-14" onclick="addGoalProgress()">Сохранить</button>
+      `);
+    };
+
+    window.addGoalProgress = () => {
+      const v = parseFloat(document.getElementById('gpVal').value);
+      if (!isNaN(v) && v !== 0) {
+        state.goal.current = Math.max(0, state.goal.current + v);
+        haptic('success');
+        saveState();
+        closeSheet();
+        renderToday();
+      }
+    };
+
+    /* Pomodoro Controls */
+    window.setPomoTask = (id) => {
+      state.pomodoro.taskId = id;
+      saveState();
+    };
+
+    window.setPomoPreset = (w, b) => {
+      if (state.pomodoro.running) return;
+      state.pomodoro.workMin = w;
+      state.pomodoro.breakMin = b;
+      haptic('select');
+      saveState();
+      renderFocus();
+    };
+
+    window.setPomoSlider = (key, val) => {
+      if (state.pomodoro.running) return;
+      state.pomodoro[key] = Number(val);
+      haptic('select');
+      saveState();
+      renderFocus();
+    };
+
+    function startPomo() {
+      const p = state.pomodoro;
+      const mins = p.mode === 'work' ? p.workMin : p.breakMin;
+      p.running = true;
+      p.endTimestamp = Date.now() + mins * 60000;
+      haptic('heavy');
+      saveState();
+      renderFocus();
+    }
+
+    window.stopPomo = () => {
+      state.pomodoro.running = false;
+      state.pomodoro.endTimestamp = null;
+      haptic('warning');
+      saveState();
+      renderFocus();
+    };
+
+    window.completePomoSession = () => {
+      const p = state.pomodoro;
+      p.running = false;
+      p.endTimestamp = null;
+      if (p.mode === 'work') {
+        p.sessions.push({ id: uid(), date: localDateStr(), minutes: p.workMin });
+        p.mode = 'break';
+        haptic('success');
+        toast(`Сессия закрыта · +${p.workMin} мин`);
+      } else {
+        p.mode = 'work';
+        haptic('success');
+        toast('Отдых окончен');
+      }
+      saveState();
+      renderFocus();
+    };
+
+    /* Finance Actions */
+    window.setFinPeriod = (p) => {
+      finPeriod = p;
+      haptic('select');
+      renderFinance();
+    };
+
+    window.openTxSheet = () => {
+      openSheet(`
+        <h2 class="h2">Новая операция</h2>
+        <div class="seg mt-14">
+          <div id="txExp" class="seg-item active" onclick="window._txType='expense';this.classList.add('active');document.getElementById('txInc').classList.remove('active')">Расход</div>
+          <div id="txInc" class="seg-item" onclick="window._txType='income';this.classList.add('active');document.getElementById('txExp').classList.remove('active')">Доход</div>
+        </div>
+        <input id="txAmt" type="number" class="input mt-10" placeholder="Сумма, ₽" />
+        <input id="txNote" class="input mt-10" placeholder="Комментарий" />
+        <button class="btn btn-cta mt-14" onclick="saveTx()">Добавить</button>
+      `);
+      window._txType = 'expense';
+    };
+
+    window.saveTx = () => {
+      const amount = parseFloat(document.getElementById('txAmt').value);
+      const note = document.getElementById('txNote').value.trim() || (window._txType === 'income' ? 'Доход' : 'Расход');
+      if (!amount || amount <= 0) return;
+      state.transactions.unshift({ id: uid(), type: window._txType, amount, note, date: localDateStr() });
+      haptic('success');
+      saveState();
+      closeSheet();
+      renderFinance();
+    };
+
+    window.deleteTx = (id) => {
+      state.transactions = state.transactions.filter(x => x.id !== id);
+      haptic('light');
+      saveState();
+      renderFinance();
+    };
+
+    /* Settings Sheet */
+    window.openSettingsSheet = () => {
+      const tzH = (state.tzOffsetMin / 60);
+      const tzLabel = 'UTC' + (tzH >= 0 ? '+' + tzH : tzH);
+      openSheet(`
+        <h2 class="h2">Настройки SHIN</h2>
+
+        <div class="eyebrow mt-18">Главная цель</div>
+        <input id="sTitle" class="input mt-6" value="${esc(state.goal.title)}" placeholder="Название цели" />
+        <div class="grid-2 mt-10">
+          <input id="sTarget" type="number" class="input" value="${state.goal.target}" placeholder="Цель" />
+          <input id="sUnit" class="input" value="${esc(state.goal.unit)}" placeholder="Ед. (₽, ч)" />
+        </div>
+        <div class="grid-2 mt-10">
+          <input id="sCurrent" type="number" class="input" value="${state.goal.current}" placeholder="Сейчас" />
+          <input id="sDate" type="date" class="input" value="${state.goal.deadline}" />
+        </div>
+
+        <div class="eyebrow mt-18">Тема</div>
+        <div class="seg mt-6">
+          ${[['auto','Авто'],['dark','Obsidian'],['light','Alabaster']].map(([k,l]) => `
+            <div class="seg-item ${state.settings.theme === k ? 'active' : ''}" onclick="setThemeMode('${k}')">${l}</div>
+          `).join('')}
+        </div>
+
+        <div class="eyebrow mt-18">Облако и Автопуши (${tzLabel})</div>
+        <input id="sSyncUrl" class="input mt-6" value="${esc(state.settings.syncUrl || DEFAULT_SYNC_URL)}" placeholder="https://xxx.supabase.co/functions/v1/sync" />
+
+        <button class="btn btn-cta mt-18" onclick="saveSettings()">Сохранить</button>
+
+        <div class="grid-2 mt-10">
+          <button class="btn btn-ghost btn-sm" onclick="exportBackup()">Экспорт JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="importBackup()">Импорт JSON</button>
+        </div>
+      `);
+    };
+
+    window.setThemeMode = (m) => {
+      state.settings.theme = m;
+      haptic('select');
+      applyTheme();
+      saveState();
+      openSettingsSheet();
+    };
+
+    window.saveSettings = () => {
+      state.goal.title = document.getElementById('sTitle').value.trim() || state.goal.title;
+      state.goal.target = parseFloat(document.getElementById('sTarget').value) || state.goal.target;
+      state.goal.current = Math.max(0, parseFloat(document.getElementById('sCurrent').value) || 0);
+      state.goal.unit = document.getElementById('sUnit').value.trim() || '₽';
+      state.goal.deadline = document.getElementById('sDate').value || state.goal.deadline;
+      state.settings.syncUrl = document.getElementById('sSyncUrl').value.trim();
+      haptic('success');
+      saveState();
+      closeSheet();
+      renderToday();
+      if (getSyncUrl()) pullFromCloud();
+      toast('Настройки сохранены');
+    };
+
+    window.exportBackup = () => {
+      navigator.clipboard?.writeText(JSON.stringify(state));
+      toast('JSON скопирован в буфер');
+    };
+
+    window.importBackup = () => {
+      openSheet(`
+        <h2 class="h2">Импорт JSON</h2>
+        <textarea id="impArea" class="input mt-14" rows="4" placeholder="Вставь JSON..."></textarea>
+        <button class="btn btn-cta mt-14" onclick="applyImport()">Восстановить</button>
+      `);
+    };
+
+    window.applyImport = () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('impArea').value);
+        state = { ...defaultState(), ...parsed };
+        saveState();
+        applyTheme();
+        closeSheet();
+        renderAll();
+        toast('Восстановлено');
+      } catch {
+        toast('Неверный JSON');
+      }
+    };
+
+    /* ================= SWIPE TO START ================= */
+    function bindSwipeStart() {
+      const track = document.getElementById('swipeTrack');
+      const thumb = document.getElementById('swipeThumb');
+      const label = document.getElementById('swipeLabel');
+      if (!track || !thumb || thumb.dataset.bound) return;
+      thumb.dataset.bound = '1';
+
+      let startX = 0, maxX = 0, curX = 0, active = false;
+
+      const down = (e) => {
+        active = true;
+        thumb.classList.add('dragging');
+        startX = e.touches ? e.touches[0].clientX : e.clientX;
+        maxX = track.clientWidth - thumb.clientWidth - 8;
+        haptic('light');
+      };
+      const move = (e) => {
+        if (!active) return;
+        const x = (e.touches ? e.touches[0].clientX : e.clientX) - startX;
+        curX = Math.max(0, Math.min(maxX, x));
+        thumb.style.transform = `translate3d(${curX}px, 0, 0)`;
+        if (label) label.style.opacity = String(Math.max(0.15, 1 - curX / Math.max(1, maxX)));
+      };
+      const up = () => {
+        if (!active) return;
+        active = false;
+        thumb.classList.remove('dragging');
+        if (curX > maxX * 0.7) {
+          startPomo();
+        } else {
+          thumb.style.transform = 'translate3d(0, 0, 0)';
+          if (label) label.style.opacity = '1';
+        }
+      };
+
+      thumb.addEventListener('touchstart', down, { passive: true });
+      window.addEventListener('touchmove', move, { passive: true });
+      window.addEventListener('touchend', up);
+      thumb.addEventListener('mousedown', down);
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', up);
+    }
+
+    /* ================= iOS-SAFE TIMER TICK ================= */
+    setInterval(() => {
+      if (!state.pomodoro.running) return;
+      const rem = getPomoRemainingSec();
+      if (rem <= 0) {
+        completePomoSession();
+        return;
+      }
+      const timeEl = document.getElementById('dialTime');
+      const arcEl = document.getElementById('dialArc');
+      if (timeEl) {
+        const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+        const ss = String(rem % 60).padStart(2, '0');
+        timeEl.textContent = `${mm}:${ss}`;
+      }
+      if (arcEl) {
+        const p = state.pomodoro;
+        const total = (p.mode === 'work' ? p.workMin : p.breakMin) * 60;
+        const circ = 2 * Math.PI * 115;
+        arcEl.style.strokeDashoffset = (circ * (1 - rem / Math.max(1, total))).toFixed(2);
+      }
+    }, 500);
+
+    /* ================= INIT ================= */
+    applyTheme();
+    renderAll();
+    if (getSyncUrl()) pullFromCloud();
+  </script>
+</body>
+</html>
