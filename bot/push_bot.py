@@ -4,8 +4,8 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
-SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
-SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+SUPABASE_URL = os.environ["SUPABASE_URL"].strip().rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"].strip()
 WEBAPP_URL = os.environ["WEBAPP_URL"]
 FORCE_SLOT = os.environ.get("FORCE_SLOT", "").strip().lower()
 
@@ -13,6 +13,8 @@ SB_HEADERS = {
     "apikey": SUPABASE_SERVICE_ROLE_KEY,
     "Content-Type": "application/json",
 }
+if not SUPABASE_SERVICE_ROLE_KEY.startswith("sb_"):
+    SB_HEADERS["Authorization"] = f"Bearer {SUPABASE_SERVICE_ROLE_KEY}"
 
 
 def fmt_num(n: float) -> str:
@@ -25,6 +27,8 @@ def fetch_users() -> list[dict]:
         headers=SB_HEADERS,
         timeout=20,
     )
+    if not res.ok:
+    print("SUPABASE_ERR:", res.status_code, "KEY_PREFIX:", SUPABASE_SERVICE_ROLE_KEY[:12], "BODY:", res.text)
     res.raise_for_status()
     return res.json()
 
