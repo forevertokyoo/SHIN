@@ -167,9 +167,17 @@ def main() -> None:
         if not text:
             continue
 
-        send_telegram(int(u["chat_id"]), text)
-        mark_pushed(int(u["tg_user_id"]), slot, today_str)
-        print(f"Sent {slot} push to {u['tg_user_id']}")
+        try:
+            send_telegram(int(u["chat_id"]), text)
+            mark_pushed(int(u["tg_user_id"]), slot, today_str)
+            print(f"Sent {slot} push to {u['tg_user_id']}")
+        except requests.exceptions.HTTPError as e:
+            if e.response is not None and e.response.status_code == 403:
+                print(f"Skip user {u['tg_user_id']}: bot blocked or not started (403)")
+                continue
+            print(f"HTTP error for {u['tg_user_id']}: {e}")
+        except Exception as e:
+            print(f"Unexpected error for {u['tg_user_id']}: {e}")    
 
 
 if __name__ == "__main__":
